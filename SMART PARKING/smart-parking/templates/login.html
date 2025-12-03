@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Park Link-ISU | Login</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Poppins", sans-serif; }
+    body { background-color: #000; color: #fff; overflow-x: hidden; }
+
+
+    #splash {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at center, #0a0a0a 0%, #000 100%);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9999;
+      overflow: hidden;
+      transition: opacity 1.2s ease, visibility 1.2s ease;
+    }
+    #splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .splash-logo {
+      font-size: 2.8em;
+      color: #ffd700;
+      font-weight: 600;
+      letter-spacing: 2px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 1.5s ease forwards;
+    }
+    .splash-sub {
+      font-size: 1em;
+      color: #999;
+      margin-top: 10px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeUp 1.5s ease forwards;
+      animation-delay: 0.8s;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .progress-bar {
+      position: relative;
+      width: 200px;
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      margin-top: 40px;
+      overflow: hidden;
+    }
+    .progress {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffd700, #fff);
+      animation: load 2.5s ease-in-out forwards;
+      border-radius: 2px;
+    }
+    @keyframes load {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    .hero {
+      height: 100vh;
+      background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                  url('https://i.postimg.cc/LsxtBBvz/image.png') center/cover no-repeat;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 120px 20px 60px;
+      opacity: 0;
+      animation: fadeIn 1s ease forwards;
+      animation-delay: 3s;
+    }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    .form-box {
+      background: rgba(255, 255, 255, 0.12);
+      width: 320px;
+      padding: 25px 30px;
+      border-radius: 15px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(255, 215, 0, 0.1);
+    }
+
+    h1 { color: #ffd700; font-weight: 600; margin-bottom: 10px; }
+    p { color: #ddd; margin-bottom: 20px; }
+
+    input {
+      width: 100%; padding: 10px; border: none; border-radius: 5px;
+      margin-bottom: 15px;
+    }
+    button {
+      width: 100%; background: #111; color: #fff; border: none; border-radius: 5px;
+      padding: 10px; cursor: pointer; font-size: 15px; transition: 0.3s;
+    }
+    button:hover { background: #333; transform: translateY(-2px); }
+
+    .register-link {
+      margin-top: 15px; font-size: 14px; color: #ccc;
+    }
+    .register-link a {
+      color: #ffd700; text-decoration: none;
+    }
+    .register-link a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <div class="splash-logo">Park Link-ISU</div>
+    <div class="splash-sub">Developed by MIKIRO</div>
+    <div class="progress-bar"><div class="progress"></div></div>
+  </div>
+  <section class="hero">
+    <h1>Park Link-ISU</h1>
+    <p>Welcome back! Please log in.</p>
+
+    <div class="form-box">
+      <input type="email" id="email" placeholder="Enter your email" required />
+      <input type="password" id="password" placeholder="Enter your password" required />
+      <button id="loginBtn">Login</button>
+
+      <div class="register-link">
+        Don’t have an account? <a href="/register">Register here</a>
+      </div>
+    </div>
+  </section>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyCDgjWwRBuUDEpNpfitHWZ1ieMmAT996JM",
+      authDomain: "smart-parking-dac94.firebaseapp.com",
+      projectId: "smart-parking-dac94",
+      storageBucket: "smart-parking-dac94.firebasestorage.app",
+      messagingSenderId: "776654396195",
+      appId: "1:776654396195:web:41aa6b430a81784d128a96",
+      measurementId: "G-GLS2BCHVF3"
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    window.addEventListener("load", () => {
+      const splash = document.getElementById("splash");
+      setTimeout(() => splash.classList.add("hidden"), 2700);
+    });
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!email || !password) {
+        alert("Please enter both email and password.");
+        return;
+      }
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const token = await userCredential.user.getIdToken();
+
+        const res = await fetch("/api/verify_token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        });
+
+        if (res.ok) {
+          window.location.href = "/dashboard";
+        } else {
+          alert("Login verification failed on server.");
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>

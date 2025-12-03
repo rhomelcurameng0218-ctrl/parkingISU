@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Park Link-ISU | Smart IoT Dashboard</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root{
+      --primary: #00c6ff;
+      --secondary: #0072ff;
+      --accent: #ffd700;
+      --bg: #05060a;
+      --glass: rgba(255,255,255,0.06);
+      --mi-blue: #00c6ff;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:"Poppins",sans-serif}
+    html,body{height:100%}
+    body{
+      background: radial-gradient(circle at top, #0c0f1a 0%, #000 100%);
+      color:#fff;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;
+    }
+
+
+    header{
+      background: linear-gradient(90deg,var(--primary),var(--secondary));
+      padding:12px 20px;display:flex;align-items:center;justify-content:space-between;
+      box-shadow:0 2px 12px rgba(0,0,0,0.45);z-index:5;position:relative;
+    }
+    header h1{font-size:20px;font-weight:600}
+    #menuBtn,#refreshBtn{
+      border:none;padding:8px 12px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,0.07);color:#fff;
+    }
+    #menuBtn{font-size:18px}
+    #refreshBtn{border:1px solid rgba(255,255,255,0.15)}
+
+
+    .sidebar{
+      position:fixed;left:-260px;top:0;width:260px;height:100%;background:linear-gradient(180deg,#071323, #0b0f15);
+      border-right:1px solid rgba(255,255,255,0.04);padding:90px 18px;transition:left .38s ease;z-index:8;
+      box-shadow: 4px 0 30px rgba(0,0,0,0.6);
+    }
+    .sidebar.active{left:0}
+    .sidebar h3{color:var(--accent);margin-bottom:12px}
+    .sidebar ul{list-style:none}
+    .sidebar li{padding:10px;border-radius:8px;margin-bottom:12px;background:rgba(255,255,255,0.03);cursor:pointer;display:flex;align-items:center;gap:10px}
+    .sidebar li:hover{background:rgba(255,255,255,0.06);transform:translateX(6px)}
+
+
+    .mi-logos {
+      position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1;
+    }
+    .mi-logo {
+      position:absolute;opacity:0.06;color:var(--mi-blue);font-weight:700;
+      transform:translate(-50%,-50%);
+      display:flex;align-items:center;justify-content:center;
+      letter-spacing:1px;
+    }
+
+    .mi-logo.l1{left:12%;top:18%;font-size:120px;animation:float 10s ease-in-out infinite}
+    .mi-logo.l2{left:86%;top:26%;font-size:80px;animation:float 12s ease-in-out infinite reverse}
+    .mi-logo.l3{left:40%;top:86%;font-size:100px;animation:float 11s ease-in-out infinite}
+    @keyframes float{
+      0%{transform:translate(-50%,-50%) translateY(0) scale(1)}
+      50%{transform:translate(-50%,-50%) translateY(-18px) scale(1.02)}
+      100%{transform:translate(-50%,-50%) translateY(0) scale(1)}
+    }
+
+    main{flex:1;padding:36px 48px;position:relative;z-index:2;animation:fadeIn .9s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+    .stats{display:flex;gap:18px;flex-wrap:wrap}
+    .stat-card{
+      flex:1;min-width:200px;background:linear-gradient(135deg,rgba(0,114,255,0.06),rgba(0,198,255,0.04));
+      border-radius:12px;padding:18px;text-align:center;border:1px solid rgba(255,255,255,0.04);
+      box-shadow:0 6px 18px rgba(0,0,0,0.45);
+    }
+    .stat-card h4{color:var(--accent);margin-bottom:8px}
+    .stat-card p{font-size:26px;font-weight:600}
+
+    .chart-wrap{display:flex;justify-content:center;margin-top:24px}
+    canvas{max-width:520px;background:var(--glass);border-radius:12px;padding:16px;backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,0.45)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:22px}
+    .card{background:rgba(255,255,255,0.03);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);text-align:center}
+    .card h3{color:var(--accent);font-size:16px;margin-bottom:10px}
+    .occupied{color:#ff6b6b;font-weight:700}
+    .vacant{color:#6be3a7;font-weight:700}
+
+    footer{padding:12px;text-align:center;border-top:1px solid rgba(255,255,255,0.03);color:#bdbdbd;font-size:13px}
+    #miSplash{
+      position:fixed;inset:0;background:linear-gradient(180deg,#000,#03040a);display:flex;
+      align-items:center;justify-content:center;flex-direction:column;z-index:9999;color:#fff;
+      overflow:hidden;
+    }
+    #miSplash .stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+    .lock-wrap{width:120px;height:120px;display:flex;align-items:center;justify-content:center}
+    svg.lock{
+      width:90px;height:90px;filter:drop-shadow(0 6px 18px rgba(0,198,255,0.08));
+    }
+    .glow-ring{
+      position:absolute;width:220px;height:220px;border-radius:50%;border:2px solid rgba(0,198,255,0.06);
+      animation:spinSlow 12s linear infinite;
+      mix-blend-mode:screen;filter:blur(6px);
+    }
+    @keyframes spinSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    .splash-lines{font-family:monospace;color:#9ad8ff;font-size:14px;min-height:66px;text-align:center}
+    .splash-lines .line{opacity:0;transform:translateY(8px);transition:all .45s ease}
+
+    .splash-lines .line.show{opacity:1;transform:none}
+    .brand-strip{margin-top:10px;display:flex;gap:8px;align-items:center}
+    .brand-tag{background:linear-gradient(90deg,var(--mi-blue),#8ff);padding:6px 10px;border-radius:20px;color:#001; font-weight:700}
+    .brand-name{font-size:14px;color:#ddd;letter-spacing:1px}
+    .ad-modal{
+      position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;max-width:92%;
+      background:linear-gradient(180deg,#071428,#06121a);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);
+      box-shadow:0 30px 80px rgba(0,0,0,0.7);z-index:10001;display:flex;flex-direction:column;gap:12px;align-items:center;
+    }
+    .ad-modal h2{color:var(--accent);font-size:18px}
+    .ad-modal p{color:#cbd6e0;text-align:center}
+    .ad-actions{display:flex;gap:10px;margin-top:8px}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer}
+    .btn.primary{background:var(--mi-blue);color:#001;font-weight:700}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.08);color:#fff}
+    .ad-close{position:absolute;right:12px;top:10px;background:transparent;border:none;color:#fff;cursor:pointer;font-size:18px}
+    #miniLoader{
+      position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;
+      visibility:hidden;opacity:0;transition:all .35s ease;
+    }
+    #miniLoader.show{visibility:visible;opacity:1}
+    .mini-box{background:#06121a;padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);display:flex;flex-direction:column;align-items:center;gap:10px}
+    .mini-lock{width:48px;height:58px;border:3px solid var(--mi-blue);border-radius:6px;position:relative;animation:pulse 1.4s infinite}
+    .mini-lock::before{content:'';position:absolute;top:-18px;left:8px;width:32px;height:22px;border:3px solid var(--mi-blue);border-bottom:none;border-radius:14px 14px 0 0}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+    @media (max-width:780px){
+      header{padding:10px}
+      main{padding:20px}
+      .mi-logo.l1{font-size:80px}
+      .mi-logo.l2{font-size:60px}
+      .mi-logo.l3{font-size:70px}
+    }
+  </style>
+</head>
+<body>
+  <div class="mi-logos" aria-hidden="true">
+    <div class="mi-logo l1">MIKIRO</div>
+    <div class="mi-logo l2">MIKIRO</div>
+    <div class="mi-logo l3">MIKIRO</div>
+  </div>
+
+  <div id="miSplash" role="dialog" aria-modal="true" aria-label="MIKIRO loading screen">
+    <div class="glow-ring" aria-hidden="true"></div>
+
+    <div class="stage">
+      <div class="lock-wrap" aria-hidden="true">
+        <svg class="lock" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" id="svgLock">
+          <path id="shackle" d="M20 28v-6c0-7.7 6.3-14 14-14s14 6.3 14 14v6" stroke="#9feaff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.95" fill="none"/>
+          <rect x="14" y="28" width="36" height="30" rx="6" stroke="#ffd700" stroke-width="3" fill="rgba(0,0,0,0.1)"/>
+          <circle cx="32" cy="44" r="4" fill="#ffd700"/>
+          <rect x="30" y="40" width="4" height="8" fill="#001"/>
+        </svg>
+      </div>
+
+      <div class="splash-lines" aria-hidden="true">
+        <div class="line" id="line1">Connecting to <strong>MIKIRO-Client Server 1</strong>...</div>
+        <div class="line" id="line2">Authenticating secure client access...</div>
+        <div class="line" id="line3">Access Granted — Loading dashboard...</div>
+      </div>
+
+      <div class="brand-strip" aria-hidden="true">
+        <div class="brand-tag">MIKIRO</div>
+        <div class="brand-name">Systems — Secure Cloud</div>
+      </div>
+    </div>
+  </div>
+  <div id="adModal" class="ad-modal" style="display:none" role="dialog" aria-modal="true" aria-label="MIKIRO advertisement">
+    <button class="ad-close" id="adClose" title="Close">✕</button>
+    <h2>Introducing MIKIRO Cloud v2</h2>
+    <p>Secure. Smart. Limitless. Upgrade your parking infrastructure with MIKIRO Cloud v2 — faster analytics, real-time sync, and enterprise-grade security.</p>
+    <div class="ad-actions">
+      <button class="btn primary" id="adAction">Learn More</button>
+      <button class="btn ghost" id="adSkip">No thanks</button>
+    </div>
+  </div>
+  <div id="miniLoader" aria-hidden="true">
+    <div class="mini-box" role="status" aria-live="polite">
+      <div class="mini-lock" id="miniShackle"></div>
+      <div id="miniText" style="color:var(--mi-blue);font-weight:700">Connecting to MIKIRO-Client Server...</div>
+    </div>
+  </div>
+  <div class="sidebar" id="sidebar" aria-hidden="true">
+    <h3>Statistics Tools</h3>
+    <ul>
+      <li onclick="openTool('Occupancy Trend')">📈 Occupancy Trend</li>
+      <li onclick="openTool('Slot Utilization')">📊 Slot Utilization</li>
+      <li onclick="openTool('Avg Duration')">🕒 Avg Parking Duration</li>
+    </ul>
+  </div>
+  <header>
+    <button id="menuBtn" aria-label="Open menu">☰</button>
+    <h1>Park Link-ISU IoT Dashboard</h1>
+    <div style="display:flex;gap:12px;align-items:center">
+      <button id="refreshBtn" title="Refresh data">Refresh</button>
+    </div>
+  </header>
+  <main>
+    <section class="stats" aria-live="polite">
+      <div class="stat-card"><h4>Total Slots</h4><p id="totalSlots">0</p></div>
+      <div class="stat-card"><h4>Occupied</h4><p id="occupiedSlots">0</p></div>
+      <div class="stat-card"><h4>Available</h4><p id="availableSlots">0</p></div>
+    </section>
+
+    <div class="chart-wrap">
+      <canvas id="parkingChart" height="100" aria-label="Parking occupancy chart"></canvas>
+    </div>
+
+    <div class="grid" id="parkingGrid" aria-live="polite"></div>
+  </main>
+
+  <footer>&copy; 2025 Park Link-ISU | Smart Parking IoT System — Developer: MIKE_PASCUA</footer>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.getElementById('menuBtn');
+    const miSplash = document.getElementById('miSplash');
+    const line1 = document.getElementById('line1');
+    const line2 = document.getElementById('line2');
+    const line3 = document.getElementById('line3');
+    const svgLock = document.getElementById('svgLock');
+    const shackle = document.getElementById('shackle');
+    const adModal = document.getElementById('adModal');
+    const adClose = document.getElementById('adClose');
+    const adSkip = document.getElementById('adSkip');
+    const adAction = document.getElementById('adAction');
+    const loaderMini = document.getElementById('miniLoader');
+    const miniText = document.getElementById('miniText');
+
+    menuBtn.addEventListener('click',()=>sidebar.classList.toggle('active'));
+
+    function openShackle(){
+      shackle.style.transition = 'transform 700ms cubic-bezier(.2,.9,.2,1), stroke 400ms';
+      shackle.style.transformOrigin = '32px 14px';
+      shackle.style.transform = 'rotate(-30deg) translate(-6px,-6px)';
+      shackle.style.stroke = '#ffd700';
+      svgLock.querySelector('rect').style.transition = 'fill .6s, stroke .6s';
+      svgLock.querySelector('rect').style.stroke = '#ffd700';
+      svgLock.querySelector('rect').style.fill = 'rgba(255,215,0,0.03)';
+    }
+    function resetShackle(){
+      shackle.style.transform = '';
+      shackle.style.stroke = '#9feaff';
+      svgLock.querySelector('rect').style.stroke = '#ffd700';
+      svgLock.querySelector('rect').style.fill = 'rgba(0,0,0,0.1)';
+    }
+    function runCinematicSplash() {
+
+      line1.classList.remove('show');
+      line2.classList.remove('show');
+      line3.classList.remove('show');
+      resetShackle();
+      setTimeout(()=>{ line1.classList.add('show'); }, 350);
+      setTimeout(()=>{ line2.classList.add('show'); }, 1500);
+      setTimeout(()=>{
+        line3.classList.add('show');
+        // open lock
+        openShackle();
+      }, 2600);
+      setTimeout(()=>{
+        adModal.style.display = 'flex';
+      }, 3500);
+      setTimeout(()=>{
+        miSplash.style.display = 'none';
+      }, 4200);
+    }
+    adClose.addEventListener('click', ()=> {
+      adModal.style.display = 'none';
+      afterAdContinue();
+    });
+    adSkip.addEventListener('click', ()=> {
+      adModal.style.display = 'none';
+      afterAdContinue();
+    });
+    adAction.addEventListener('click', ()=> {
+      window.open('https://example.com', '_blank');
+      adModal.style.display = 'none';
+      afterAdContinue();
+    });
+
+    function afterAdContinue(){
+    }
+
+    window.addEventListener('load', ()=> {
+      runCinematicSplash();
+    });
+
+    const apiURL = `${window.location.origin}/api/get_parking_status`;
+    const refreshBtn = document.getElementById('refreshBtn');
+    const parkingGrid = document.getElementById('parkingGrid');
+    const totalSlots = document.getElementById('totalSlots');
+    const occupiedSlots = document.getElementById('occupiedSlots');
+    const availableSlots = document.getElementById('availableSlots');
+    const ctx = document.getElementById('parkingChart');
+    let chart;
+
+    async function fetchData(){
+      try{
+        const res = await fetch(apiURL);
+        if (!res.ok) throw new Error('Fetch failed');
+        const data = await res.json();
+        updateDashboard(data);
+      }catch(err){
+        console.error('Error fetching data:',err);
+        const demo = {
+          "GateA": {"slot1":"Vacant","slot2":"Occupied"},
+          "GateB": {"slot1":"Occupied","slot2":"Vacant","slot3":"Vacant"}
+        };
+        updateDashboard(demo);
+      }
+    }
+
+    function updateDashboard(data){
+      parkingGrid.innerHTML = '';
+      let total=0, occupied=0, vacant=0;
+      for(const [user, slots] of Object.entries(data)){
+        for(const [slotName, status] of Object.entries(slots)){
+          total++;
+          const isOcc = String(status).toLowerCase().includes('occup');
+          if(isOcc) occupied++; else vacant++;
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `<h3>${user} — ${slotName.toUpperCase()}</h3>
+            <p class="${isOcc?'occupied':'vacant'}">${String(status).toUpperCase()}</p>`;
+          parkingGrid.appendChild(card);
+        }
+      }
+      totalSlots.textContent = total;
+      occupiedSlots.textContent = occupied;
+      availableSlots.textContent = vacant;
+      updateChart(occupied, vacant);
+    }
+
+    function updateChart(occupied, vacant){
+      const data = {
+        labels:['Occupied','Vacant'],
+        datasets:[{
+          data:[occupied,vacant],
+          backgroundColor:['#ff6b6b','#6be3a7'],
+          borderWidth:0
+        }]
+      };
+      if(chart){
+        chart.data = data;
+        chart.update();
+      }else{
+        chart = new Chart(ctx,{type:'doughnut',data,options:{
+          cutout:'70%',
+          plugins:{legend:{labels:{color:'#fff'}}},
+          animation:{animateRotate:true,duration:900}
+        }});
+      }
+    }
+
+    refreshBtn.addEventListener('click', ()=> {
+      refreshBtn.animate([{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:250});
+      fetchData();
+    });
+
+    fetchData();
+    setInterval(fetchData, 5000);
+    function openTool(toolName){
+      sidebar.classList.remove('active');
+      loaderMini.classList.add('show');
+      miniText.textContent = `Connecting to MIKIRO-Client Server 1...`;
+      setTimeout(()=> miniText.textContent = 'Authenticating...', 1000);
+      setTimeout(()=> miniText.textContent = `Loading ${toolName} data...`, 2100);
+      const miniShackle = document.querySelector('.mini-lock');
+      miniShackle.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:1200,iterations:2});
+      setTimeout(()=> loaderMini.classList.remove('show'), 3600);
+      setTimeout(()=> {
+        const toast = document.createElement('div');
+        toast.textContent = `${toolName} loaded (demo)`;
+        Object.assign(toast.style, {
+          position:'fixed',right:'18px',bottom:'18px',background:'#00161a',color:'#9feaff',padding:'10px 14px',borderRadius:'8px',zIndex:2000,boxShadow:'0 8px 28px rgba(0,0,0,0.6)'
+        });
+        document.body.appendChild(toast);
+        setTimeout(()=> toast.remove(),1800);
+      }, 3800);
+    }
+    window.openTool = openTool;
+  </script>
+</body>
+</html>
